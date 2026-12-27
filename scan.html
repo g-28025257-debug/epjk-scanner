@@ -8,6 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
+      height: 100dvh;
       background: #0f172a;
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -236,15 +237,18 @@
   (function () {
     'use strict';
 
-    var DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyBH25-0VOb3a8oEurR7AUewz9W1xO-P0NnCJKSxdWwxfvX2v8_HMOdKSGu6MPD5iWF/exec';
+    var WRAPPER_URL = 'https://g-28025257-debug.github.io/epjk-scanner/';
     var params = new URLSearchParams(window.location.search);
 
     function getSafeReturnUrl() {
       var r = params.get('ret') || '';
-      if (r && /^https:\/\/script\.google\.com\/(a\/)?macros\//i.test(r)) {
+      if (r && (
+        /^https:\/\/g-28025257-debug\.github\.io\/epjk-scanner\/?(\?.*)?$/i.test(r) ||
+        /^https:\/\/script\.google\.com\/(a\/)?macros\//i.test(r)
+      )) {
         return r;
       }
-      return DEFAULT_WEBAPP_URL;
+      return WRAPPER_URL;
     }
 
     var returnUrl = getSafeReturnUrl();
@@ -363,7 +367,7 @@
         btnReturnPortal.onclick = function (ev) {
           ev.preventDefault();
           window.close();
-          setTimeout(function () { window.location.href = portalUrl; }, 250);
+          setTimeout(function () { window.location.replace(WRAPPER_URL); }, 250);
         };
         closeTimer = setTimeout(function () {
           window.close();
@@ -510,9 +514,9 @@
       stopCamera();
       if (window.opener && !window.opener.closed) {
         window.close();
-        setTimeout(function () { window.location.href = returnUrl; }, 250);
+        setTimeout(function () { window.location.replace(WRAPPER_URL); }, 250);
       } else {
-        window.location.href = returnUrl;
+        window.location.replace(WRAPPER_URL);
       }
     });
 

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>e-PJK SMART INVENTORY 2027</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #portalFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #f8fafc;
+    }
+    #qrOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0));
+    }
+    .title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.7);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .video-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .frame {
+      position: relative;
+      width: min(68vw, 68vh, 290px);
+      height: min(68vw, 68vh, 290px);
+      border-radius: 20px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+    .corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: #fbbf24;
+      border-style: solid;
+    }
+    .tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 18px; }
+    .tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 18px; }
+    .bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 18px; }
+    .br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 18px; }
+    .scan-line {
+      position: absolute;
+      left: 12px; right: 12px; top: 14px;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, transparent, #fbbf24, #fde68a, #fbbf24, transparent);
+      animation: moveLine 2.1s ease-in-out infinite;
+    }
+    @keyframes moveLine {
+      0%, 100% { top: 14px; opacity: 0.92; }
+      50% { top: calc(100% - 17px); opacity: 0.92; }
+    }
+    .bottom {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: 16px 16px calc(22px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .status {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      max-width: 92vw;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-gold { background: #fbbf24; color: #1e1b4b; }
+    .result-card {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card-box {
+      width: 100%;
+      max-width: 340px;
+      background: #1e293b;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+    }
+    .code-pill {
+      margin: 12px 0 8px;
+      padding: 10px 12px;
+      background: #0f172a;
+      border: 1px solid #34d399;
+      border-radius: 10px;
+      color: #6ee7b7;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      word-break: break-all;
+    }
+    .hidden { display: none !important; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <iframe
+    id="portalFrame"
+    title="e-PJK SMART INVENTORY 2027"
+    allow="clipboard-read; clipboard-write"
+  ></iframe>
+
+  <div id="qrOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Pengimbas QR Alatan">
+    <div class="topbar">
+      <div>
+        <div class="title">Imbas QR Alatan</div>
+        <div class="sub">e-PJK Smart Inventory</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btnTorch" class="icon-btn hidden">Lampu</button>
+        <button type="button" id="btnCloseOverlay" class="icon-btn">Tutup</button>
+      </div>
+    </div>
+
+    <div class="video-wrap">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="scan-overlay">
+        <div class="frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div id="scanLine" class="scan-line hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div id="statusText" class="status">Menyediakan kamera...</div>
+      <button type="button" id="btnStart" class="btn btn-gold hidden">Aktifkan Kamera</button>
+    </div>
+
+    <div id="resultCard" class="result-card hidden">
+      <div class="card-box">
+        <div style="font-size:0.88rem; color:#a7f3d0; font-weight:700;">Kod QR berjaya diimbas</div>
+        <div id="resultCode" class="code-pill">-</div>
+        <div style="font-size:0.84rem; color:#cbd5e1;">Mengisi kod ke dalam borang...</div>
+      </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // Tukar baris di bawah jika pautan /exec baharu dicipta melalui New deployment
+    var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyBH25-0VOb3a8oEurR7AUewz9W1xO-P0NnCJKSxdWwxfvX2v8_HMOdKSGu6MPD5iWF/exec';
+
+    // Muatkan portal Google Apps Script (sambil teruskan ?kod=... jika ada)
+    var portalFrame = document.getElementById('portalFrame');
+    var pageParams = new URLSearchParams(window.location.search);
+    var frameUrl = WEBAPP_URL;
+    var fwd = [];
+    if (pageParams.get('kod')) fwd.push('kod=' + encodeURIComponent(pageParams.get('kod')));
+    if (pageParams.get('ctx')) fwd.push('ctx=' + encodeURIComponent(pageParams.get('ctx')));
+    if (fwd.length > 0) {
+      frameUrl += (frameUrl.indexOf('?') === -1 ? '?' : '&') + fwd.join('&');
+    }
+    portalFrame.src = frameUrl;
+
+    var qrOverlay = document.getElementById('qrOverlay');
+    var video = document.getElementById('video');
+    var canvas = document.getElementById('canvas');
+    var ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+    var statusText = document.getElementById('statusText');
+    var scanLine = document.getElementById('scanLine');
+    var btnStart = document.getElementById('btnStart');
+    var btnTorch = document.getElementById('btnTorch');
+    var btnCloseOverlay = document.getElementById('btnCloseOverlay');
+    var resultCard = document.getElementById('resultCard');
+    var resultCode = document.getElementById('resultCode');
+
+    var lastSenderWindow = null;
+    var lastSenderOrigin = '';
+    var currentCtx = '';
+    var overlayOpen = false;
+    var stream = null;
+    var videoTrack = null;
+    var torchOn = false;
+    var scanning = false;
+    var isDetecting = false;
+    var timerId = null;
+    var hideTimer = null;
+    var nativeDetector = null;
+
+    if ('BarcodeDetector' in window) {
+      try {
+        nativeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
+
+    function isAllowedGasOrigin(origin) {
+      if (!origin) return false;
+      return origin === 'https://script.googleusercontent.com' ||
+             origin === 'https://script.google.com' ||
+             /^https:\/\/([a-z0-9-]+[.-])?script\.googleusercontent\.com$/i.test(origin);
+    }
+
+    function replyToIframe(payload) {
+      if (!lastSenderWindow || !lastSenderOrigin) return;
+      try {
+        lastSenderWindow.postMessage(payload, lastSenderOrigin);
+      } catch (e) {}
+    }
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    function cleanScannedCode(raw) {
+      var s = String(raw || '').replace(/[\r\n]+/g, '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) {
+        try {
+          var u = new URL(s);
+          var k = u.searchParams.get('kod') || u.searchParams.get('code');
+          if (k) s = k.trim();
+        } catch (e) {}
+      }
+      return s.toUpperCase();
+    }
+
+    function stopTracks(mediaStream) {
+      if (!mediaStream) return;
+      mediaStream.getTracks().forEach(function (t) {
+        try { t.stop(); } catch (e) {}
+      });
+    }
+
+    function stopCamera() {
+      scanning = false;
+      isDetecting = false;
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      scanLine.classList.add('hidden');
+      btnTorch.classList.add('hidden');
+      torchOn = false;
+      btnTorch.textContent = 'Lampu';
+      if (stream) {
+        stopTracks(stream);
+        stream = null;
+        videoTrack = null;
+      }
+      try { video.srcObject = null; } catch (e) {}
+    }
+
+    function openOverlay() {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      overlayOpen = true;
+      resultCard.classList.add('hidden');
+      qrOverlay.classList.remove('hidden');
+      startCamera();
+    }
+
+    function closeOverlay(notifyIframe) {
+      overlayOpen = false;
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      stopCamera();
+      resultCard.classList.add('hidden');
+      qrOverlay.classList.add('hidden');
+      if (notifyIframe) {
+        replyToIframe({ type: 'EPJK_QR_CLOSED' });
+      }
+    }
+
+    function handleFound(raw) {
+      var code = cleanScannedCode(raw);
+      if (!code) return;
+
+      stopCamera();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(100); } catch (e) {}
+      }
+
+      resultCode.textContent = code;
+      resultCard.classList.remove('hidden');
+
+      replyToIframe({
+        type: 'EPJK_QR_SCANNED',
+        code: code,
+        ctx: currentCtx
+      });
+
+      hideTimer = setTimeout(function () {
+        closeOverlay(false);
+      }, 450);
+    }
+
+    function scheduleNext() {
+      if (!scanning || !overlayOpen) return;
+      timerId = setTimeout(scanFrame, 150);
+    }
+
+    function runJsQr() {
+      if (typeof window.jsQR !== 'function') return '';
+      try {
+        var imgData = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
+        var res = window.jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+        return (res && res.data) ? res.data : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function scanFrame() {
+      if (!scanning || !overlayOpen || isDetecting) return;
+      if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        scheduleNext();
+        return;
+      }
+
+      isDetecting = true;
+      var maxSide = 720;
+      var scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+      var w = Math.max(1, Math.round(video.videoWidth * scale));
+      var h = Math.max(1, Math.round(video.videoHeight * scale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx2d.drawImage(video, 0, 0, w, h);
+
+      var finish = function (val) {
+        isDetecting = false;
+        if (!scanning || !overlayOpen) return;
+        if (val) {
+          handleFound(val);
+        } else {
+          scheduleNext();
+        }
+      };
+
+      if (nativeDetector) {
+        nativeDetector.detect(canvas).then(function (codes) {
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            finish(codes[0].rawValue);
+          } else {
+            finish(runJsQr());
+          }
+        }).catch(function () {
+          finish(runJsQr());
+        });
+      } else {
+        finish(runJsQr());
+      }
+    }
+
+    function setupTorch(track) {
+      try {
+        var caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps && caps.torch) {
+          btnTorch.classList.remove('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function startCamera() {
+      btnStart.classList.add('hidden');
+      resultCard.classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('Pelayar ini tidak menyokong akses kamera langsung. Pastikan halaman dibuka menggunakan HTTPS.');
+        return;
+      }
+
+      setStatus('Meminta kebenaran kamera...');
+      stopCamera();
+
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      }).then(function (mediaStream) {
+        if (!overlayOpen) {
+          stopTracks(mediaStream);
+          return null;
+        }
+        stream = mediaStream;
+        videoTrack = stream.getVideoTracks()[0] || null;
+        video.srcObject = stream;
+        return video.play();
+      }).then(function () {
+        if (!overlayOpen || !stream) return;
+        if (!nativeDetector && typeof window.jsQR !== 'function') {
+          setStatus('Pustaka pembaca QR gagal dimuatkan. Semak internet atau tukar ke data mudah alih.');
+        } else {
+          setStatus('Halakan kamera ke pelekat QR alatan');
+        }
+        if (videoTrack) setupTorch(videoTrack);
+        scanLine.classList.remove('hidden');
+        scanning = true;
+        scheduleNext();
+      }).catch(function (err) {
+        if (!overlayOpen) return;
+        var name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          setStatus('Tekan Aktifkan Kamera untuk membenarkan akses kamera (atau benarkan di tetapan pelayar).');
+        } else if (name === 'NotFoundError') {
+          setStatus('Tiada kamera ditemui pada peranti ini.');
+        } else {
+          setStatus('Kamera tidak dapat dimulakan. Tekan Aktifkan Kamera untuk cuba lagi.');
+        }
+        btnStart.classList.remove('hidden');
+      });
+    }
+
+    // Terima arahan daripada borang e-PJK di dalam iframe Apps Script
+    window.addEventListener('message', function (ev) {
+      if (!isAllowedGasOrigin(ev.origin)) return;
+      if (!ev.data || typeof ev.data !== 'object') return;
+
+      if (ev.source && typeof ev.source.postMessage === 'function') {
+        lastSenderWindow = ev.source;
+        lastSenderOrigin = ev.origin;
+      }
+
+      if (ev.data.type === 'EPJK_WRAPPER_PING') {
+        replyToIframe({ type: 'EPJK_WRAPPER_PONG' });
+        return;
+      }
+      if (ev.data.type === 'EPJK_OPEN_QR') {
+        currentCtx = String(ev.data.ctx || '').replace(/[^a-z]/gi, '').toLowerCase();
+        replyToIframe({ type: 'EPJK_QR_ACK' });
+        openOverlay();
+        return;
+      }
+      if (ev.data.type === 'EPJK_CLOSE_QR') {
+        closeOverlay(false);
+        return;
+      }
+    });
+
+    btnStart.addEventListener('click', startCamera);
+    btnCloseOverlay.addEventListener('click', function () {
+      closeOverlay(true);
+    });
+    btnTorch.addEventListener('click', function () {
+      if (!videoTrack || !videoTrack.applyConstraints) return;
+      torchOn = !torchOn;
+      videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+        btnTorch.textContent = torchOn ? 'Padam' : 'Lampu';
+      }).catch(function () {
+        torchOn = !torchOn;
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && overlayOpen) {
+        closeOverlay(true);
+      }
+    });
+
+    window.addEventListener('pagehide', stopCamera);
+    window.addEventListener('beforeunload', stopCamera);
+  })();
+  </script>
+</body>
+</html>

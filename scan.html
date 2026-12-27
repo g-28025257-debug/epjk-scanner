@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pengimbas QR - e-PJK</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+    }
+    .topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0));
+    }
+    .title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .video-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .frame {
+      position: relative;
+      width: min(68vw, 68vh, 290px);
+      height: min(68vw, 68vh, 290px);
+      border-radius: 20px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+    }
+    .corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: #fbbf24;
+      border-style: solid;
+    }
+    .tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 18px; }
+    .tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 18px; }
+    .bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 18px; }
+    .br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 18px; }
+    .scan-line {
+      position: absolute;
+      left: 12px; right: 12px; top: 14px;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, transparent, #fbbf24, #fde68a, #fbbf24, transparent);
+      animation: moveLine 2.1s ease-in-out infinite;
+    }
+    @keyframes moveLine {
+      0%, 100% { top: 14px; opacity: 0.9; }
+      50% { top: calc(100% - 17px); opacity: 0.9; }
+    }
+    .bottom {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.94), rgba(15, 23, 42, 0));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .status {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      max-width: 92vw;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: #6d28d9; color: #fff; }
+    .btn-gold { background: #fbbf24; color: #1e1b4b; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .result-card {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card-box {
+      width: 100%;
+      max-width: 380px;
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .code-pill {
+      margin: 14px 0;
+      padding: 12px;
+      background: #0f172a;
+      border: 1px solid #34d399;
+      border-radius: 10px;
+      color: #6ee7b7;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      word-break: break-all;
+    }
+    .hidden { display: none !important; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="title">Imbas QR Alatan</div>
+        <div class="sub">e-PJK Smart Inventory</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btnTorch" class="icon-btn hidden">Lampu</button>
+        <button type="button" id="btnCloseTop" class="icon-btn">Tutup</button>
+      </div>
+    </div>
+
+    <div class="video-wrap">
+      <video id="video" playsinline autoplay muted></video>
+      <div class="overlay">
+        <div class="frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div id="scanLine" class="scan-line hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div id="statusText" class="status">Menyediakan kamera...</div>
+      <div class="actions">
+        <button type="button" id="btnStart" class="btn btn-gold hidden">Aktifkan Kamera</button>
+      </div>
+    </div>
+
+    <div id="resultCard" class="result-card hidden">
+      <div class="card-box">
+        <div style="font-size:0.9rem; color:#cbd5e1;">Kod QR berjaya diimbas</div>
+        <div id="resultCode" class="code-pill">-</div>
+        <p id="resultMsg" style="font-size:0.9rem; color:#e2e8f0; margin-bottom:18px; line-height:1.45;"></p>
+        <div class="actions" style="flex-direction:column;">
+          <a id="btnReturnPortal" href="#" class="btn btn-primary">Kembali ke Portal</a>
+          <button type="button" id="btnRescan" class="btn btn-ghost">Imbas QR Lain</button>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyBH25-0VOb3a8oEurR7AUewz9W1xO-P0NnCJKSxdWwxfvX2v8_HMOdKSGu6MPD5iWF/exec';
+    var params = new URLSearchParams(window.location.search);
+
+    function getSafeReturnUrl() {
+      var r = params.get('ret') || '';
+      if (r && /^https:\/\/script\.google\.com\/(a\/)?macros\//i.test(r)) {
+        return r;
+      }
+      return DEFAULT_WEBAPP_URL;
+    }
+
+    var returnUrl = getSafeReturnUrl();
+    var ctxParam = (params.get('ctx') || '').replace(/[^a-z]/gi, '').toLowerCase();
+
+    var video = document.getElementById('video');
+    var canvas = document.getElementById('canvas');
+    var ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+    var statusText = document.getElementById('statusText');
+    var scanLine = document.getElementById('scanLine');
+    var btnStart = document.getElementById('btnStart');
+    var btnTorch = document.getElementById('btnTorch');
+    var btnCloseTop = document.getElementById('btnCloseTop');
+    var resultCard = document.getElementById('resultCard');
+    var resultCode = document.getElementById('resultCode');
+    var resultMsg = document.getElementById('resultMsg');
+    var btnReturnPortal = document.getElementById('btnReturnPortal');
+    var btnRescan = document.getElementById('btnRescan');
+
+    var stream = null;
+    var videoTrack = null;
+    var torchOn = false;
+    var scanning = false;
+    var isDetecting = false;
+    var timerId = null;
+    var nativeDetector = null;
+    var closeTimer = null;
+
+    if ('BarcodeDetector' in window) {
+      try {
+        nativeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    function cleanScannedCode(raw) {
+      var s = String(raw || '').replace(/[\r\n]+/g, '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) {
+        try {
+          var u = new URL(s);
+          var k = u.searchParams.get('kod') || u.searchParams.get('code');
+          if (k) s = k.trim();
+        } catch (e) {}
+      }
+      return s.toUpperCase();
+    }
+
+    function stopCamera() {
+      scanning = false;
+      isDetecting = false;
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      scanLine.classList.add('hidden');
+      btnTorch.classList.add('hidden');
+      torchOn = false;
+      btnTorch.textContent = 'Lampu';
+      if (stream) {
+        stream.getTracks().forEach(function (t) {
+          try { t.stop(); } catch (e) {}
+        });
+        stream = null;
+        videoTrack = null;
+      }
+      try { video.srcObject = null; } catch (e) {}
+    }
+
+    function buildPortalUrl(code) {
+      var sep = returnUrl.indexOf('?') === -1 ? '?' : '&';
+      var url = returnUrl + sep + 'kod=' + encodeURIComponent(code);
+      if (ctxParam) url += '&ctx=' + encodeURIComponent(ctxParam);
+      return url;
+    }
+
+    function handleFound(raw) {
+      var code = cleanScannedCode(raw);
+      if (!code) return;
+
+      stopCamera();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(100); } catch (e) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { navigator.clipboard.writeText(code).catch(function () {}); } catch (e) {}
+      }
+
+      var portalUrl = buildPortalUrl(code);
+      resultCode.textContent = code;
+      btnReturnPortal.href = portalUrl;
+      resultCard.classList.remove('hidden');
+
+      var sentToOpener = false;
+      if (window.opener && !window.opener.closed) {
+        try {
+          window.opener.postMessage({
+            type: 'EPJK_QR_SCANNED',
+            code: code,
+            ctx: ctxParam
+          }, '*');
+          sentToOpener = true;
+        } catch (e) {
+          sentToOpener = false;
+        }
+      }
+
+      if (sentToOpener) {
+        resultMsg.textContent = 'Kod telah dihantar terus ke borang e-PJK. Tab ini akan ditutup sebentar lagi.';
+        btnReturnPortal.textContent = 'Tutup & Kembali ke Portal';
+        btnReturnPortal.onclick = function (ev) {
+          ev.preventDefault();
+          window.close();
+          setTimeout(function () { window.location.href = portalUrl; }, 250);
+        };
+        closeTimer = setTimeout(function () {
+          window.close();
+        }, 650);
+      } else {
+        resultMsg.textContent = 'Sedang membawa anda semula ke portal e-PJK...';
+        btnReturnPortal.textContent = 'Buka Portal e-PJK';
+        btnReturnPortal.onclick = null;
+        closeTimer = setTimeout(function () {
+          window.location.replace(portalUrl);
+        }, 900);
+      }
+    }
+
+    function scheduleNext() {
+      if (!scanning) return;
+      timerId = setTimeout(scanFrame, 150);
+    }
+
+    function runJsQr() {
+      if (typeof window.jsQR !== 'function') return '';
+      try {
+        var imgData = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
+        var res = window.jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+        return (res && res.data) ? res.data : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function scanFrame() {
+      if (!scanning || isDetecting) return;
+      if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        scheduleNext();
+        return;
+      }
+
+      isDetecting = true;
+      var maxSide = 720;
+      var scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+      var w = Math.max(1, Math.round(video.videoWidth * scale));
+      var h = Math.max(1, Math.round(video.videoHeight * scale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx2d.drawImage(video, 0, 0, w, h);
+
+      var finish = function (val) {
+        isDetecting = false;
+        if (!scanning) return;
+        if (val) {
+          handleFound(val);
+        } else {
+          scheduleNext();
+        }
+      };
+
+      if (nativeDetector) {
+        nativeDetector.detect(canvas).then(function (codes) {
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            finish(codes[0].rawValue);
+          } else {
+            finish(runJsQr());
+          }
+        }).catch(function () {
+          finish(runJsQr());
+        });
+      } else {
+        finish(runJsQr());
+      }
+    }
+
+    function setupTorch(track) {
+      try {
+        var caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps && caps.torch) {
+          btnTorch.classList.remove('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function startCamera() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      resultCard.classList.add('hidden');
+      btnStart.classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('Pelayar ini tidak menyokong akses kamera langsung. Pastikan halaman dibuka menggunakan HTTPS.');
+        return;
+      }
+
+      setStatus('Meminta kebenaran kamera...');
+      stopCamera();
+
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      }).then(function (mediaStream) {
+        stream = mediaStream;
+        videoTrack = stream.getVideoTracks()[0] || null;
+        video.srcObject = stream;
+        return video.play();
+      }).then(function () {
+        if (!nativeDetector && typeof window.jsQR !== 'function') {
+          setStatus('Pustaka pembaca QR gagal dimuatkan. Semak sambungan internet atau tukar ke data mudah alih.');
+        } else {
+          setStatus('Halakan kamera ke pelekat QR alatan');
+        }
+        if (videoTrack) setupTorch(videoTrack);
+        scanLine.classList.remove('hidden');
+        scanning = true;
+        scheduleNext();
+      }).catch(function (err) {
+        var name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          setStatus('Kebenaran kamera ditolak. Sila benarkan akses kamera dalam tetapan pelayar telefon, kemudian tekan Aktifkan Kamera.');
+        } else if (name === 'NotFoundError') {
+          setStatus('Tiada kamera ditemui pada peranti ini.');
+        } else {
+          setStatus('Kamera tidak dapat dimulakan. Tekan Aktifkan Kamera untuk cuba lagi.');
+        }
+        btnStart.classList.remove('hidden');
+      });
+    }
+
+    btnStart.addEventListener('click', startCamera);
+    btnRescan.addEventListener('click', startCamera);
+    btnTorch.addEventListener('click', function () {
+      if (!videoTrack || !videoTrack.applyConstraints) return;
+      torchOn = !torchOn;
+      videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+        btnTorch.textContent = torchOn ? 'Padam' : 'Lampu';
+      }).catch(function () {
+        torchOn = !torchOn;
+      });
+    });
+    btnCloseTop.addEventListener('click', function () {
+      stopCamera();
+      if (window.opener && !window.opener.closed) {
+        window.close();
+        setTimeout(function () { window.location.href = returnUrl; }, 250);
+      } else {
+        window.location.href = returnUrl;
+      }
+    });
+
+    window.addEventListener('pagehide', stopCamera);
+    window.addEventListener('beforeunload', stopCamera);
+
+    startCamera();
+  })();
+  </script>
+</body>
+</html>
